@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>臺灣旅遊推廣網站</title>
+    <link rel="stylesheet" href="bootstrap.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .grid-container {
+            width: 300px;
+            height: 300px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .grid-btn {
+            font-size: 1.5rem;
+            background-color: #e6e6e6;
+            transition: .2s;
+        }
+
+        .btn-selected {
+            background-color: #5a5a5a;
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+    <h3 class="m-3">圖形驗證</h3>
+    <div class="card-box w-75 d-flex align-items-center flex-column">
+        <img :src="captchaSrc" class="captcha-img mr-2" title="點擊換一張">
+
+        <input type="text" v-model="inputCode" class="form-control" placeholder="輸入圖中英數"
+               :disabled="captchaState.A">
+        <div>
+
+        <button class="btn btn-outline-success m-2" @click="checkCaptcha" :disabled="captchaState.A">
+            {{captchaState.A ? "已驗證" : "送出"}}
+        </button>
+        <button class="btn btn-outline-secondary" @click="refresh" :disabled="captchaState.A">重設</button>
+        </div>
+    </div>
+
+    <h3 class="m-3">九宮格驗證 - {{ cur.targetLine.label }}</h3>
+
+    <div class="card-box w-75 d-flex align-items-center flex-column">
+
+        <div class="grid-container m-3">
+            <button v-for="(cell, index) in 9"
+                    :key="index"
+                    class="btn grid-btn"
+                    :class="cur.selected.includes(index) ? 'btn-selected' : ''"
+                    :disabled="captchaState.B"
+                    @click="toggleCell(index)">
+            </button>
+        </div>
+        <div>
+            <button class="btn btn-outline-success m-3" @click="verifyGrid" :disabled="captchaState.B">
+                {{ captchaState.B ? "已驗證" : "送出" }}
+            </button>
+            <button class="btn btn-outline-secondary m-3" @click="resetGrid" :disabled="captchaState.B">重設</button>
+        </div>
+    </div>
+    <h3 class="m-3">驗證確認</h3>
+    <div class="card-box d-flex flex column w-75">
+    <button class="btn btn-secondary w-100" @click="isCheck" :disabled="!captchaState.B || !captchaState.A">確定</button>
+    </div>
+</div>
+
+<script src="jquery.js"></script>
+<script src="bootstrap.js"></script>
+<script src="vue.3.5.13.js"></script>
+<script>
+    const {createApp} = Vue
+
+    createApp({
+        data() {
+            return {
+                captchaSrc: './api/captcha.php',
+                inputCode: '',
+
+                captchaState: {
+                    A: false,
+                    B: false,
+                },
+                cur: {
+                    targetLine: {},
+                    selected: []
+                },
+                db: {
+                    lines: [
+                        {
+                            label: '橫線',
+                            sets: [[0, 1, 2], [3, 4, 5], [6, 7, 8]]
+                        },
+                        {
+                            label: '直線',
+                            sets: [[0, 3, 6], [1, 4, 7], [2, 5, 8]]
+                        },
+                        {
+                            label: '斜線',
+                            sets: [[0, 4, 8], [2, 4, 6]]
+                        }
+                    ]
+                }
+            }
+        },
+        mounted() {
+            this.resetGrid();
+        },
+        methods: {
+            refresh() {
+                this.captchaSrc = './api/captcha.php?t=' + Date.now();
+                this.inputCode = '';
+            },
+            checkCaptcha() {
+                fetch('./api/check.php', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({code: this.inputCode})
+                })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res.status) {
+                            alert('圖形驗證成功');
+                            this.captchaState.A = true;
+                        } else {
+                            alert('驗證碼錯誤');
+                            this.refresh();
+                        }
+                    });
+            },
+            isCheck() {
+                if (this.captchaState.A && this.captchaState.B) {
+                    alert("驗證成功");
+                    location.href = "./manage.html";
+                } else {
+                    alert("驗證還沒通過")
+                }
+            },
+            toggleCell(index) {
+                const pos = this.cur.selected.indexOf(index);
+                if (pos > -1) {
+                    this.cur.selected.splice(pos, 1);
+                } else {
+                    if (this.cur.selected.length < 3) {
+                        this.cur.selected.push(index);
+                    }
+                }
+            },
+            verifyGrid() {
+                const userStr = [...this.cur.selected].sort().join(',');
+                const isMatch = this.cur.targetLine.sets.some(ans => {
+                    return [...ans].sort().join(',') === userStr;
+                });
+
+                if (isMatch) {
+                    alert("九宮格驗證成功！");
+                    this.captchaState.B = true;
+                } else {
+                    alert("驗證失敗");
+                    this.cur.selected = [];
+                }
+            },
+            resetGrid() {
+                this.cur.targetLine = this.db.lines[Math.floor(Math.random() * this.db.lines.length)];
+                this.cur.selected = [];
+                this.captchaState.B = false;
+            }
+        }
+    }).mount('#app')
+</script>
+</body>
+</html>

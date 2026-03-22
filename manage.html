@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>臺灣旅遊推廣網站 - 留言管理</title>
+    <link rel="stylesheet" href="bootstrap.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            margin: 0;
+            background-color: #eee;
+            width: 100vw;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .page-link {
+            cursor: pointer;
+        }
+
+        .msg-cell {
+            max-width: 300px;
+            max-height: 80px;
+            overflow-y: auto;
+            word-break: break-all;
+            white-space: pre-line;
+            font-size: 0.9rem;
+            padding: 5px;
+            background: #fafafa;
+        }
+
+        .table {
+            table-layout: fixed;
+        }
+
+        th, td {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    </style>
+</head>
+<body>
+<div id="app" style=" padding: 50px;">
+    <header>
+        <h2>留言管理系統</h2>
+        <div class="d-flex">
+            <a class="btn btn-secondary mr-2" href="./index.html">回首頁</a>
+            <a class="btn btn-secondary mr-2" href="./trip.html">旅遊行程</a>
+            <button class="btn btn-danger mr-2" @click="logout">登出系統</button>
+        </div>
+    </header>
+
+    <div class="table-container margin-top: 80px;">
+        <div class="d-flex justify-content-sm-between align-items-center mb-2">
+
+            <div>
+                <input type="text" v-model="cur.keyword" class="form-control" placeholder="模糊搜尋全欄位...">
+            </div>
+            <div>
+                <span>每頁顯示：</span>
+                <select v-model="cur.perPage" @change="savePerPage" class="form-control">
+                    <option v-for="n in [2, 3, 5, 10, 15, 20, 25, 30, 50]" :value="n">{{ n }}</option>
+                </select>
+            </div>
+        </div>
+
+        <table class="table table-hover table-bordered">
+            <thead class="thead-dark">
+            <tr>
+                <th>姓名</th>
+                <th>電子郵件</th>
+                <th>國籍</th>
+                <th>興趣</th>
+                <th>留言</th>
+                <th>功能區</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr v-for="item in pagedData" :key="item.id">
+                <td>{{ item.name }}</td>
+                <td>{{ item.email }}</td>
+                <td>{{ item.country }}</td>
+                <td>{{ item.interests }}</td>
+                <td>
+                    <div class="msg-cell">{{item.message}}</div>
+                </td>
+                <td>
+                    <button class="btn btn-sm btn-warning m-1" @click="openEdit(item)">修改</button>
+                    <button class="btn btn-sm btn-danger m-1" @click="deleteItem(item.id)">刪除</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <div class="d-flex justify-content-between align-items-center mt-3">
+            <div class="btn-group">
+                <button class="btn btn-outline-secondary"
+                        :disabled="cur.page === 1"
+                        @click="cur.page--">
+                    &lt;
+                </button>
+
+                <button class="btn btn-outline-secondary text-dark" disabled style="opacity: 1;">
+                    {{ cur.page }} / {{ totalPages }}
+                </button>
+
+                <button class="btn btn-outline-secondary"
+                        :disabled="cur.page === totalPages || totalPages === 0"
+                        @click="cur.page++">
+                    &gt;
+                </button>
+            </div>
+
+            <div class="text-muted">總計 {{ filteredData.length }} 筆</div>
+        </div>
+        <div v-if="is.editing" class="modal d-block" style="background: rgba(0,0,0,0.5); z-index: 1050;">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">修改留言內容 (ID: {{ form.id }})</h5>
+                        <button type="button" class="close" @click="is.editing = false"><span>&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label>留言內容</label>
+                            <textarea v-model="form.message" class="form-control" rows="6"
+                                      placeholder="請輸入修改後的內容..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" @click="is.editing = false">取消</button>
+                        <button class="btn btn-primary" @click="updateItem">儲存修改</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="jquery.js"></script>
+<script src="bootstrap.js"></script>
+<script src="vue.3.5.13.js"></script>
+<script>
+    const {createApp} = Vue
+
+    createApp({
+        data() {
+            return {
+                is: {editing: false},
+                cur: {
+                    keyword: '',
+                    page: 1,
+                    perPage: parseInt(localStorage.getItem("perPage")) || 5,
+                },
+                form: {
+                    id: null,
+                    message: ''
+                },
+                db: {data: []}
+            }
+        },
+        computed: {
+            filteredData() {
+                const k = this.cur.keyword.trim().toLowerCase();
+                if (!k) return this.db.data;
+                return this.db.data.filter(item =>
+                    Object.values(item).some(val =>
+                        String(val).toLowerCase().includes(k)
+                    )
+                );
+            },
+
+            totalPages() {
+                return Math.ceil(this.filteredData.length / this.cur.perPage) || 1;
+            },
+            pagedData() {
+                const start = (this.cur.page - 1) * this.cur.perPage;
+                const end = start + this.cur.perPage;
+                return this.filteredData.slice(start, end);
+            }
+        },
+
+        watch: {
+            'cur.keyword'() {
+                this.cur.page = 1;
+            },
+            'cur.perPage'() {
+                this.cur.page = 1;
+            }
+        },
+        mounted() {
+            this.isLogin();
+            this.fetchData();
+        },
+        methods: {
+            isLogin() {
+                if (localStorage.getItem("isLogin") !== "true") location.href = "./login.html";
+            },
+            logout() {
+                localStorage.removeItem("isLogin");
+                location.href = "./index.html";
+            },
+            fetchData() {
+                fetch('./api/getMsg.php').then(r => r.json()).then(res => this.db.data = res);
+            },
+            savePerPage() {
+                localStorage.setItem("perPage", this.cur.perPage);
+                this.cur.page = 1;
+            },
+
+            openEdit(item) {
+                this.form = {
+                    id: item.id,
+                    message: item.message
+                };
+                this.is.editing = true;
+            },
+            updateItem() {
+                if (!this.form.message.trim()) return alert("留言不可為空");
+
+                fetch('./api/editMsg.php', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        id: this.form.id,
+                        message: this.form.message
+                    })
+                })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res.status) {
+                            alert("修改成功");
+                            this.is.editing = false;
+                            this.fetchData();
+                        } else {
+                            alert("修改失敗：" + res.msg);
+                        }
+                    });
+            },
+
+            deleteItem(id) {
+                if (confirm("確定要刪除這筆留言嗎？")) {
+                    fetch('./api/delMsg.php', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({id})
+                    })
+                        .then(r => r.json())
+                        .then(res => {
+                            if (res.status) {
+                                alert("刪除成功");
+                                this.fetchData();
+                            }
+                        });
+                }
+            }
+        }
+    }).mount('#app')
+</script>
+</body>
+</html>

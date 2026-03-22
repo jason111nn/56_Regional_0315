@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>臺灣旅遊推廣網站</title>
+    <link rel="stylesheet" href="bootstrap.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+    <header>
+        <img src="./media_files/images/logo.svg" alt="LOGO" class="logo" draggable="false">
+
+        <nav class="desk-nav">
+            <a class="btn btn-outline-secondary m-1" href="#culture">分區導覽</a>
+            <a class="btn btn-outline-secondary m-1" href="#area">體驗行程</a>
+            <a class="btn btn-outline-secondary m-1" href="#useful">實用資訊</a>
+            <a class="btn btn-outline-secondary m-1" href="#important">重要資訊</a>
+            <a class="btn btn-outline-secondary m-1" href="#content">聯絡我們</a>
+        </nav>
+
+        <div class="menu-button">
+            <button @click="is.menu = !is.menu" class="btn btn-outline-secondary m-1">
+                &#9776;
+            </button>
+        </div>
+
+        <transition name="drawer">
+            <div v-if="is.menu" class="ham-nav" @click="is.menu = false">
+                <nav>
+                    <h2>MENU</h2>
+                    <a href="#culture">分區導覽</a>
+                    <a href="#area">體驗行程</a>
+                    <a href="#useful">實用資訊</a>
+                    <a href="#important">重要資訊</a>
+                    <a href="#content">聯絡我們</a>
+                </nav>
+            </div>
+        </transition>
+
+    </header>
+    <section class="scroll-fade" id="hero">
+        <picture>
+            <source media="(min-width: 760px)" srcset="./media_files/images/taiwan-cover.jpg">
+            <img src="./media_files/images/taiwan-cover-low-res.jpg" draggable="false" alt="taiwanImg"
+                 class="taiwanImg">
+        </picture>
+        <div class="hero-title">
+            <h1>台灣：小島嶼，大冒險</h1>
+            <p>從大理石峽谷到霓虹夜晚——探索四大區域，發掘無窮體驗。</p>
+            <a href="#culture" class="btn btn-secondary">探索區域</a>
+        </div>
+    </section>
+    <section class="scroll-fade" id="culture">
+        <div class="title-box">
+            <h2>分區導覽</h2>
+            <p>點擊地圖上的區域進行探索。</p>
+        </div>
+        <div class="grid-2">
+            <div class="card-box map-region">
+                <img src="./media_files/images/taiwan-map.svg" class="w-100 h-100" alt="Taiwan Map">
+
+                <div class="region-box">
+                    <a v-for="region in db.regions"
+                       :key="'label-' + region.key"
+                       :href="'#cd-' + region.key"
+                       :class="'region-' + region.key"
+                       :style="{ 'background-color': region.color }"></a>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div v-for="region in db.regions"
+                     :key="'cd-' + region.key"
+                     :id="'cd-' + region.key"
+                     class="card-box attraction-card">
+
+                    <h1>{{ region.key }}</h1>
+                    <p>{{ region.summary }}</p>
+
+                    <div class="item-box">
+                        <div v-for="attraction in region.list" :key="attraction.id">
+                            <strong>{{ attraction.name }}</strong>: {{ attraction.desc }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="scroll-fade" id="area">
+        <div class="title-box">
+            <h2>體驗行程</h2>
+            <p>文化與美食體驗</p>
+        </div>
+
+        <div class="btn-group mb-3">
+            <button v-for="(item, index) in db.exps"
+                    :key="index"
+                    class="btn"
+                    :class="cur.idx === index ? 'btn-dark' : 'btn-outline-dark'"
+                    @click="cur.idx = index">
+                {{ item.name }}
+            </button>
+        </div>
+
+        <transition name="fade" mode="out-in">
+            <div v-if="db.exps[cur.idx]" :key="cur.idx" class="card-box w-75">
+
+                <h3 class="text-wrapper">{{ db.exps[cur.idx].name }}</h3>
+
+                <div id="Slide" class="carousel slide px-5" data-ride="carousel">
+                    <div class="carousel-inner">
+                        <div v-for="(img, i) in db.exps[cur.idx].images" :key="i"
+                             class="carousel-item"
+                             :class="{ active: i === 0 }">
+
+                            <div class="grid-2">
+                                <div class="p-0 img-area">
+                                    <picture>
+                                        <source media="(min-width: 760px)" :srcset="img.full">
+                                        <img class="w-100 carousel-img" :src="img.low"
+                                             :alt="db.exps[cur.idx].name">
+                                    </picture>
+                                </div>
+                                <div class="p-4 text-area">
+                                    <h3>{{ img.title }}</h3>
+                                    <p class="text-secondary mt-3">{{ img.desc }}</p>
+                                    <button class="btn btn-outline-success">
+                                        Ask about this experience >
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <a class="carousel-control-prev" href="#Slide" role="button" data-slide="prev">
+                        <span class="carousel-control-prev-icon"></span>
+                    </a>
+                    <a class="carousel-control-next" href="#Slide" role="button" data-slide="next">
+                        <span class="carousel-control-next-icon"></span>
+                    </a>
+                </div>
+            </div>
+        </transition>
+    </section>
+    <section class="scroll-fade" id="useful">
+        <div class="title-box">
+            <h2>實用資訊</h2>
+            <p>整理行囊——讓旅行變得簡單。</p>
+        </div>
+        <div class="btn-group m-1">
+            <button v-for="(item,index) in db.item"
+                    :key="index"
+                    :class="cur.tab === index ? 'btn-dark' : 'btn-outline-dark'"
+                    class="btn"
+                    @click="cur.tab = index">
+                {{item.category}}
+            </button>
+        </div>
+        <transition name="fade" mode="out-in">
+            <div v-if="db.item[cur.tab]"
+                 :key="cur.tab"
+                 class="w-75">
+                <div class="grid-3 align-items-start">
+                    <details v-for="(item,i) in db.item[cur.tab].list"
+                             :key="i"
+                             class="card-box p-0">
+                        <summary class="d-flex p-3 ">
+                                <img :src="item.icon" alt="item.title" class="icon m-2">
+                                <h5>{{item.title}}</h5>
+                        </summary>
+                        <div class="p-2 m-1 border-top">
+                            <p>{{item.body}}</p>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </transition>
+    </section>
+    <section class="scroll-fade" id="important">
+        <div class="title-box">
+            <h2>重要資訊</h2>
+            <p>台灣之旅的官方支援與關鍵聯絡方式。</p>
+        </div>
+        <div class="grid-3 w-75">
+
+            <div class="card-box">
+                <h3>中華民國交通部觀光署</h3>
+                <ul>
+                    <li>+886-2-0000-0000</li>
+                    <li>info@example.com</li>
+                </ul>
+            </div>
+
+            <div class="card-box">
+                <h3>官方網站 QR Code</h3>
+
+                <ul>
+                    <li>
+                        掃描造訪官方觀光網站。
+                        <img src="./media_files/images/QRcode.png" alt="qrcode" class="logo m-2">
+                    </li>
+                    <li>
+                        <a class="btn btn-outline-secondary m-2" tabindex="7" href="#">開啟網站</a>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="card-box">
+                <h3>緊急及安全聯絡</h3>
+                <ul>
+                    <li>報警：110</li>
+                    <li>消防/救護車：119</li>
+                    <li>旅遊諮詢：0800-011-765</li>
+                </ul>
+            </div>
+
+            <div class="card-box full-width">
+                <h3>旅遊手冊下載</h3>
+
+                <ul>
+                    <li>包含地圖、行程與台灣旅遊必備資訊的綜合 PDF 手冊。</li>
+                    <li>
+                        <a tabindex="7" href="./media_files/pdf/taiwan-travel-guide.pdf" download="taiwan.pdf"
+                           class="btn btn-outline-secondary m-2">下載旅遊手冊 (PDF)</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+    <section class="scroll-fade" id="content">
+        <div class="title-box">
+            <h2>聯絡我們</h2>
+            <p>獲取專屬於您的台灣冒險規劃建議。</p>
+        </div>
+        <form @submit.prevent="submitForm" class="w-75 card-box grid-2">
+
+            <div>
+                <label for="name">姓名</label>
+                <input type="text" v-model="form.name" id="name" placeholder="您的全名">
+            </div>
+
+            <div>
+                <label for="email">信箱</label>
+                <input type="text" v-model="form.email" id="email" placeholder="you@example.com">
+            </div>
+
+            <div>
+                <label for="country">國家</label>
+                <input type="text" v-model="form.country" id="country" placeholder="您來自哪裡？">
+            </div>
+
+            <div>
+                <label for="interests">興趣</label>
+                <input type="text" v-model="form.interests" id="interests"
+                       placeholder="文化、美食、自然、海灘…">
+            </div>
+
+            <div class="form-full-width">
+                <label for="message">留言</label>
+                <textarea v-model="form.message" id="message" placeholder="告訴我們您的夢想台灣之旅！"
+                          rows="5"></textarea>
+            </div>
+
+            <div class="form-full-width text-center">
+                <span v-if="is.msg" class="feedback-msg text-primary m-2">
+                    {{ is.msg }}
+                </span>
+                <button type="submit" class="btn btn-outline-secondary btn-lg w-100">
+                    提交 (Submit)
+                </button>
+            </div>
+        </form>
+    </section>
+    <footer class="mt-3 bg-white p-3 w-100">
+        <div class="d-flex justify-content-sm-around">
+            <img src="./media_files/images/logo.svg" alt="Logo" class="logo">
+            <div>
+                <img style="cursor: pointer" src="./media_files/icons/icon-facebook.svg" alt="icon" class="icon">
+                <img style="cursor: pointer" src="./media_files/icons/icon-instagram.svg" alt="icon" class="icon">
+                <img style="cursor: pointer" src="./media_files/icons/icon-youtube.svg" alt="icon" class="icon">
+            </div>
+        </div>
+        <div class="d-flex justify-content-sm-around">
+            <span>&copy; 探索台灣 (Taiwan Explorer)</span>
+            <div>
+                <a class="px-2 text-dark" href="./login.html" tabindex="9">登入</a>
+                <a class="px-2 text-dark" href="#" tabindex="9">隱私權政策</a>
+                <a class="px-2 text-dark" href="#" tabindex="9">條款與細則</a>
+            </div>
+        </div>
+    </footer>
+</div>
+<script src="jquery.js"></script>
+<script src="bootstrap.js"></script>
+<script src="vue.3.5.13.js"></script>
+<script>
+    const {createApp} = Vue
+    createApp({
+        data() {
+            return {
+                is: {
+                    menu: false,
+                    load: false,
+                    fail: false,
+                    msg: ''
+                },
+                cur: {
+                    idx: 0,
+                    tab: 0,
+                },
+                db: {
+                    regions: {},
+                    item: {},
+                    token: '',
+                    exps: [
+                        {
+                            name: '文化體驗',
+                            images: [
+                                {
+                                    full: './media_files/images/cultural-1.jpg',
+                                    low: './media_files/images/cultural-1-low-res.jpg',
+                                    title: '寺廟禮儀巡禮', desc: '學習上香儀式、抽籤及在地習俗。'
+                                },
+                                {
+                                    full: './media_files/images/cultural-2.jpg',
+                                    low: './media_files/images/cultural-2-low-res.jpg',
+                                    title: '原住民工藝', desc: '與原住民工匠一起製作織品與木雕。'
+                                },
+                                {
+                                    full: './media_files/images/cultural-3.jpg',
+                                    low: './media_files/images/cultural-3-low-res.jpg',
+                                    title: '阿里山茶道', desc: '品嚐高山烏龍茶並學習沖泡技藝。'
+                                }
+                            ]
+                        },
+                        {
+                            name: '在地美食',
+                            images: [
+                                {
+                                    full: './media_files/images/culinary-1.jpg',
+                                    low: './media_files/images/culinary-1-low-res.jpg',
+                                    title: '夜市品嚐', desc: '臭豆腐、珍珠奶茶、蚵仔煎等在地美味。'
+                                },
+                                {
+                                    full: './media_files/images/culinary-2.jpg',
+                                    low: './media_files/images/culinary-2-low-res.jpg',
+                                    title: '花蓮產地到餐桌', desc: '新鮮漁獲、海景與在地食譜。'
+                                },
+                                {
+                                    full: './media_files/images/culinary-3.jpg',
+                                    low: './media_files/images/culinary-3-low-res.jpg',
+                                    title: '鳳梨酥手作坊', desc: '親手製作經典點心帶回家。'
+                                }
+                            ]
+                        }
+                    ]
+                },
+                form: {
+                    name: '',
+                    email: '',
+                    country: '',
+                    interests: '',
+                    message: ''
+                }
+            }
+        },
+        mounted() {
+            window.addEventListener("resize", () => {
+                if (window.innerWidth >= 760) {
+                    this.is.menu = false;
+                }
+            })
+
+            this.getRegion()
+            this.getInfo()
+            this.getTrip()
+            this.getCsrf()
+            console.log(this.db.exps)
+
+            const obs = new IntersectionObserver(es => {
+                es.forEach(e => e.target.classList.toggle('show', e.isIntersecting))
+            }, {threshold: 0.1});
+            setTimeout(() => {
+                document.querySelectorAll('.scroll-fade').forEach(el => obs.observe(el))
+            }, 200)
+
+
+        },
+        methods: {
+            getRegion() {
+                fetch('./api/getRegion.php')
+                    .then(r => r.json())
+                    .then(data => {
+                        const org = {};
+                        const order = ['north', 'central', 'east', 'south'];
+                        data.forEach(i => {
+                            const k = i.key
+                            org[k] ??= {...i, list: []}
+                            if (i.id) {
+                                org[k].list.push({
+                                    id: i.id,
+                                    name: i.name,
+                                    desc: i.description
+                                })
+                            }
+                        })
+                        this.db.regions = order
+                            .filter(key => org[key])
+                            .map(key => org[key])
+                        console.log(org)
+                    })
+            },
+            getInfo() {
+                fetch('./api/getInfo.php')
+                    .then(r => r.json())
+                    .then(data => {
+                        const org = {}
+                        data.forEach(i => {
+                            const c = i.category
+                            org[c] ??= {
+                                category: i.category,
+                                list: []
+                            }
+                            org[c].list.push({
+                                title: i.title,
+                                body: i.body,
+                                icon: `./media_files/icons/${i.icon.replace('#i', 'icon')}.svg`
+                            })
+                        })
+                        this.db.item = Object.values(org)
+                        console.log(this.db.item)
+                    })
+            },
+            getTrip() {
+                fetch('./api/getTrip.php')
+                    .then(r => r.json())
+                    .then(data => {
+                        const travelActivity = {
+                            name: '行程活動',
+                            images: data.map(item => ({
+                                full: item.image || './media/default.jpg',
+                                low: item.image || './media/default.jpg',
+                                title: item.title,
+                                desc: item.description
+                            }))
+                        };
+                        this.db.exps.push(travelActivity);
+                    });
+            },
+            getCsrf() {
+                fetch('./api/csrf.php')
+                    .then(r => r.json())
+                    .then(data => {
+                        this.db.token = data.token
+                        console.log(data)
+                    })
+            },
+            submitForm() {
+                fetch('./api/addMsg.php', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        ...this.form,
+                        token: this.db.token
+                    })
+                })
+                    .then(r => r.json())
+                    .then(data => {
+                        this.is.msg = data.msg
+                        if (data.status) {
+                            this.form = {
+                                name: '',
+                                email: '',
+                                country: '',
+                                interests: '',
+                                message: '',
+                            }
+                        }
+                    })
+            }
+        }
+    }).mount('#app')
+</script>
+</body>
+</html>

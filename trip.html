@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>臺灣旅遊推廣網站 - 行程</title>
+    <link rel="stylesheet" href="bootstrap.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            margin: 0;
+            background-color: #eee;
+            width: 100vw;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+    </style>
+</head>
+<body>
+<div id="app" class="p-4">
+    <header>
+        <h2>行程管理系統</h2>
+        <div class="d-flex">
+            <button class="btn btn-success mr-2" @click="openForm()">新增</button>
+            <input type="file" ref="jsonFile" @change="importJson" style="display:none" accept=".json">
+            <button class="btn btn-info mr-2" @click="$refs.jsonFile.click()">匯入 JSON</button>
+            <a class="btn btn-secondary mr-2" href="./index.html">回首頁</a>
+            <a class="btn btn-secondary mr-2" href="./manage.html">留言管理</a>
+            <button class="btn btn-danger mr-2" @click="logout">登出系統</button>
+        </div>
+    </header>
+
+    <div class="bg-white p-3 rounded shadow-sm" style="margin-top: 80px">
+        <table class="table table-hover align-middle">
+            <thead class="thead-dark">
+            <tr>
+                <th>圖片</th>
+                <th>標題</th>
+                <th style="width: 40%">描述</th>
+                <th>功能區</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr v-for="item in db.trips" :key="item.id">
+                <td><img :src="item.image || './media/default.jpg'" width="100"></td>
+                <td>{{ item.title }}</td>
+                <td>
+                    <span>{{ item.description.substring(0, 25) }}{{ item.description.length > 25 ? '...' : '' }}</span>
+                    <button v-if="item.description.length > 25" class="btn btn-link btn-sm" @click="showMore(item)">
+                        閱讀更多
+                    </button>
+                </td>
+                <td>
+                    <button class="btn btn-warning btn-sm m-1" @click="openForm(item)">修改</button>
+                    <button class="btn btn-danger btn-sm m-1" @click="delTrip(item.id)">刪除</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div v-if="is.view" class="modal d-block" style="background: rgba(0,0,0,0.5)">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header"><h5>{{ cur.trip.title }}</h5></div>
+                <div class="modal-body">{{ cur.trip.description }}</div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @click="is.view = false">關閉</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div v-if="is.form" class="modal d-block" style="background: rgba(0,0,0,0.5); z-index: 1050;">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">{{ form.mode === 'add' ? '新增旅遊行程' : '修改旅遊行程 (ID: ' + form.id + ')' }}</h5>
+                    <button type="button" class="close" @click="is.form = false"><span>&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group mb-3">
+                        <label>標題（必填）</label>
+                        <input type="text" v-model="form.title" class="form-control">
+                    </div>
+                    <div class="form-group mb-3">
+                        <label>描述（不可換行）</label>
+                        <textarea v-model="form.description" @keydown.enter.prevent class="form-control" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>圖片（限制 512KB）</label>
+                        <div class="mb-2">
+                            <img :src="form.preview || './media/default.jpg'" width="150" class="rounded border d-block mb-1">
+                            <button v-show="form.preview" class="btn btn-sm btn-outline-danger" @click="clearImg">移除圖片</button>
+                        </div>
+                        <input type="file" ref="fileInput" @change="handleFile" class="form-control" accept="image/*">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @click="is.form = false">取消</button>
+                    <button class="btn btn-primary" @click="submitForm">儲存送出</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="jquery.js"></script>
+<script src="bootstrap.js"></script>
+<script src="vue.3.5.13.js"></script>
+<script>
+    const {createApp} = Vue
+    createApp({
+        data() {
+            return {
+                is: {
+                    view: false,
+                    form: false
+                },
+                cur: {
+                    trip: {}
+                },
+                form: {
+                    id: null,
+                    title: '',
+                    description: '',
+                    image: null,
+                    preview: null,
+                    removeImg: false,
+                    mode: 'add'
+                },
+                db: {trips: []}
+            }
+        },
+        mounted() {
+            this.isLogin();
+            this.getTrips();
+        },
+        methods: {
+            isLogin() {
+                if (localStorage.getItem("isLogin") !== "true") location.href = "./login.html";
+            },
+
+            logout() {
+                localStorage.removeItem("isLogin"); // 只刪登入標記
+                location.href = "./index.html";
+            },
+            openForm(item = null) {
+                if (item) {
+                    // 修改模式
+                    this.form = {
+                        id: item.id,
+                        title: item.title,
+                        description: item.description,
+                        image: null,
+                        preview: item.image || null,
+                        removeImg: false,
+                        mode: 'edit'
+                    };
+                } else {
+                    this.form = { id: null, title: '', description: '', image: null, preview: null, removeImg: false, mode: 'add' };
+                }
+                if (this.$refs.fileInput) this.$refs.fileInput.value = '';
+                this.is.form = true;
+            },
+            handleFile(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                if (file.size > 512 * 1024) return alert("檔案過大！");
+
+                this.form.image = file;
+                this.form.preview = URL.createObjectURL(file);
+                this.form.removeImg = false;
+            },
+            clearImg() {
+                this.form.image = null;
+                this.form.preview = null;
+                this.form.removeImg = true;
+                if (this.$refs.fileInput) this.$refs.fileInput.value = '';
+            },
+            submitForm() {
+                if (!this.form.title.trim() || !this.form.description.trim()) return alert("請填寫必填欄位");
+
+                const fd = new FormData();
+                fd.append('title', this.form.title);
+                fd.append('description', this.form.description);
+                if (this.form.image) fd.append('image', this.form.image);
+
+                const url = this.form.mode === 'add' ? './api/addTrip.php' : './api/editTrip.php';
+                if (this.form.mode === 'edit') {
+                    fd.append('id', this.form.id);
+                    fd.append('removeImg', this.form.removeImg ? '1' : '0');
+                }
+
+                fetch(url, { method: 'POST', body: fd })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res.status) {
+                            alert(this.form.mode === 'add' ? "新增成功" : "修改成功");
+                            this.is.form = false;
+                            this.getTrips();
+                        }
+                    });
+            },
+            getTrips() {
+                fetch('./api/getTrip.php').then(r => r.json()).then(res => this.db.trips = res);
+            },
+            showMore(item) {
+                this.cur.trip = {...item}; // 使用展開運算子避免連動
+                this.is.view = true;
+            },
+            delTrip(id) {
+                if (confirm("確定刪除此行程？")) {
+                    fetch('./api/delTrip.php', {
+                        method: 'POST',
+                        body: JSON.stringify({id})
+                    }).then(() => this.getTrips());
+                }
+            },
+            importJson(e) {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = (res) => {
+                    try {
+                        const data = JSON.parse(res.target.result);
+                        fetch('./api/importTrips.php', {
+                            method: 'POST',
+                            body: JSON.stringify(data)
+                        }).then(r => r.json()).then(res => {
+                            if (res.status) {
+                                alert("匯入成功");
+                                this.getTrips();
+                            } else alert("格式錯誤: " + res.msg);
+                        });
+                    } catch (err) {
+                        alert("無效的 JSON 檔案");
+                    }
+                };
+                reader.readAsText(file);
+            },
+        }
+    }).mount('#app')
+</script>
+</body>
+</html>

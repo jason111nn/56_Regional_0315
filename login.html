@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>臺灣旅遊推廣網站</title>
+    <link rel="stylesheet" href="bootstrap.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+<form @submit.prevent="submitLogin" class="card-box w-75">
+    <h2>登入</h2>
+    <div>
+        <label for="name">帳號</label>
+        <input type="text" name="name" id="name" v-model="form.name" class="form-control">
+    </div>
+    <div>
+        <label for="password">密碼</label>
+        <input type="password" name="password" id="password" v-model="form.password" class="form-control">
+    </div>
+    <button class="btn btn-outline-success mt-2 w-100" type="submit">送出</button>
+</form>
+</div>
+
+<script src="jquery.js"></script>
+<script src="bootstrap.js"></script>
+<script src="vue.3.5.13.js"></script>
+<script>
+    const {createApp} = Vue
+
+    createApp({
+        data(){
+            return{
+                form: {
+                    name:'',
+                    password:'',
+                }
+            }
+        },
+        mounted() {
+            this.isLogin()
+        },
+        methods:{
+            isLogin(){
+                if(localStorage.getItem("isLogin") === "true"){
+                    location.href = "./2FA.html"
+                }
+            },
+            submitLogin(){
+                if(this.form.name === "admin" || this.form.password === "1234"){
+                    localStorage.setItem("isLogin", "true")
+                    location.href = "./2FA.html"
+                }else{
+                    alert('帳號密碼錯誤')
+                }
+            }
+        }
+    }).mount('#app')
+</script>
+</body>
+</html>

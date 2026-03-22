@@ -1,0 +1,306 @@
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 80px;
+}
+
+body {
+    width: 100vw;
+    min-height: 100vh;
+    margin: 0;
+    overflow-x: hidden;
+    background-color: #eff;
+    user-select: none;
+}
+#app{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+}
+section {
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.title-box {
+    text-align: center;
+    padding: 10px;
+}
+
+.desk-nav {
+    display: block;
+}
+
+.menu-button {
+    display: none;
+}
+
+.logo {
+    height: 60px;
+}
+.icon{
+    width: 20px;
+    margin: 5px;
+}
+
+.card-box {
+    position: relative;
+    margin: 20px;
+    border-radius: 20px;
+    padding: 20px;
+    background-color: white;
+    box-shadow: 0 0 5px rgba(154, 154, 154, 0.63);
+}
+
+header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+    flex-wrap: wrap;
+    width: 100vw;
+    padding: 5px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background-color: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(5px);
+}
+
+#hero {
+    background-color: #000;
+}
+
+.hero-title {
+    position: absolute;
+    bottom: 10vh;
+    left: 10vw;
+    color: #fff;
+
+}
+
+.taiwanImg {
+    width: 100vw;
+    height: 100vh;
+    opacity: 0.8;
+    object-fit: cover;
+}
+
+.ham-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(0, 0, 0, 0.8);
+    width: 100vw;
+    height: 100vh;
+}
+
+.ham-nav nav {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    background-color: #fff;
+    width: 300px;
+    height: 100vh;
+}
+
+.ham-nav a {
+    width: 100%;
+    text-align: center;
+    text-decoration: none;
+    color: black;
+    padding: 5px;
+    font-size: 20px;
+    transition: .3s;
+}
+.ham-nav a:hover{
+    font-weight: 700;
+}
+
+.region-box{
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 80%;
+    height: 90%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    grid-template-columns: 60% 40%;
+    grid-template-rows: 1fr 1fr 1fr;
+    gap: 5px;
+}
+.region-box a{
+    margin: 0;
+    opacity: 0.5;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.region-north {
+    grid-column: span 2;
+}
+
+.region-east {
+    grid-row: span 2;
+}
+
+.attractions-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.attractions-box > div {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.item-box {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease-in-out;
+}
+
+.carousel-item>div{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.carousel-control-next, .carousel-control-prev {
+    background-color: #e3e3e3;
+    width: 50px;
+    backdrop-filter: blur(15px);
+}
+.carousel-control-next:hover, .carousel-control-prev:hover {
+    background-color: gray;
+}
+
+.carousel-img{
+    transform: scale(90%);
+    border-radius: 16px;
+    transition: .3s ease-out;
+    object-fit: cover;
+    aspect-ratio: 4/3;
+    width: 100%;
+}
+
+.carousel-img:hover{
+    transform: scale(100%);
+}
+
+.full-width{
+    grid-column: span 3;
+}
+.form-full-width{
+    grid-column: span 2;
+}
+form>div{
+    display: flex;
+    flex-direction: column;
+    margin: 5px;
+}
+input,textarea{
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid gray;
+}
+.attraction-card:hover .item-box,
+.attraction-card:target .item-box {
+     max-height: 500px;
+}
+
+.drawer-enter-active,
+.drawer-leave-active,
+.drawer-enter-active nav,
+.drawer-leave-active nav {
+    transition: .3s ease-out;
+}
+
+.drawer-enter-from,
+.drawer-leave-to {
+    opacity: 0;
+}
+
+.drawer-enter-from nav,
+.drawer-leave-to nav {
+    transform: translateX(-100%);
+}
+
+.fade-enter-active,
+.fade-leave-active{
+    transition: .3s;
+}
+
+.fade-enter-from,
+.fade-leave-to{
+    opacity: 0;
+}
+
+.scroll-fade{
+    opacity: 0;
+    transition: .3s ease-out;
+}
+
+.scroll-fade.show{
+    opacity: 1;
+}
+.grid-2{
+    display: grid;
+    grid-template-columns: repeat(2,1fr);
+}
+.grid-3{
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+}
+
+@media (max-width: 759px) {
+    .desk-nav {
+        display: none;
+    }
+
+    .menu-button {
+        display: block;
+    }
+    .full-width,.form-full-width{
+        grid-column: span 1;
+    }
+    .grid-3,
+    .grid-2,
+    .map-box,
+    .attractions-box,
+    .carousel-item>div,
+    .important-grid,
+    .useful-grid,
+    form{
+        grid-template-columns: 1fr;
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
